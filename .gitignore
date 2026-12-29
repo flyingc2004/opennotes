@@ -1,0 +1,23 @@
+# Swift Package Manager, Xcode and local builds
+.build/
+.swiftpm/
+/build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.app/
+*.dSYM/
+*.log
+.DS_Store
+
+# Local note data and signing material
+/StickyNotesCN/
+/reminder-links.json
+/write-lineage.json
+/layout.json
+.env
+.env.*
+*.p12
+*.p8
+*.mobileprovision
+*.provisionprofile
