@@ -20,6 +20,24 @@ import EventKit
         tests += 1
         print("PASS \(message)")
     }
+    var config: [String: Any] = ["CFBundleIdentifier":"local.stickynotescn.desktop",
+        "SUFeedURL":UpdateService.feed, "SUPublicEDKey": Data(repeating: 1, count: 32).base64EncodedString(),
+        "SURequireSignedFeed":true, "SUVerifyUpdateBeforeExtraction":true, "SURequireFeedBundleIdentifier":true]
+    check(UpdateService.configured(config), "signed OpenNotes channel configured")
+    for key in Array(config.keys) {
+        var incomplete = config
+        incomplete[key] = nil
+        check(!UpdateService.configured(incomplete), "missing update setting rejected " + key)
+    }
+    config["SUFeedURL"] = "https://example.invalid/appcast.xml"
+    check(!UpdateService.configured(config), "unrelated feed rejected")
+    let asset = "https://github.com/flyingc2004/opennotes/releases/download/v0.13.4/OpenNotes-0.13.4.zip"
+    check(UpdateService.trustedAsset(URL(string:asset), version:"0.13.4"), "bound release URL")
+    for invalid in [asset + "?query=1", asset.replacingOccurrences(of:"https:",with:"http:"),
+                    asset.replacingOccurrences(of:"opennotes",with:"someotherrepo"),asset + ".pkg"] {
+        check(!UpdateService.trustedAsset(URL(string:invalid), version:"0.13.4"), "invalid download location rejected")
+    }
+    check(!UpdateService.trustedAsset(URL(string:asset),version:"0.13.5"),"version and archive match")
     let cal = TimedTask.calendar()
     let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 14, minute: 5))!
     func task(_ body: String) -> TimedTask {

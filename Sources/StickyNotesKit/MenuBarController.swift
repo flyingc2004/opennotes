@@ -238,6 +238,7 @@ import KeyboardShortcuts
 
         menu.addItem(.separator())
         if updates.isAvailable {
+            add("每天自动检查更新", #selector(UpdateService.toggleAutomatic(_:)), target: updates, to: menu)
             add("检查更新…", #selector(UpdateService.checkForUpdates(_:)), target: updates, to: menu)
         }
         add("重新同步已勾选项…", #selector(retryChecked), target: self, to: menu)

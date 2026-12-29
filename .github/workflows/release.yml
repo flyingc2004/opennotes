@@ -1,0 +1,109 @@
+name: 发布便签中文版
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: opennotes-stable-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'flyingc2004/opennotes' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-26
+    timeout-minutes: 25
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 核对稳定版标签、主分支和上个发布版本
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor HEAD origin/main
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' > "$RUNNER_TEMP/prior"
+          python3 - "$TAG" "$RUNNER_TEMP/prior" <<'PY'
+          import re, sys
+          sys.path.insert(0,"scripts")
+          from release import version, require
+          target = version(sys.argv[1][1:])
+          for tag in open(sys.argv[2]):
+              if re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag.strip()):
+                  require(target > version(tag.strip()[1:]), "版本号必须高于已发布的稳定版")
+          PY
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+
+      - name: 获取与标签对应的本机签名文件
+        id: staged
+        run: |
+          set -euo pipefail
+          ref="refs/heads/opennotes-signed/$TAG"
+          sha=$(git ls-remote origin "$ref" | cut -f1)
+          if [[ -n "$sha" ]]; then
+            git fetch --no-tags origin "$ref"
+            [[ "$(git rev-parse FETCH_HEAD)" == "$sha" ]]
+            [[ "$(git show FETCH_HEAD:SOURCE)" == "$(git rev-parse HEAD)" ]]
+            mkdir -p build/release
+            for name in "OpenNotes-$VERSION.zip" appcast.xml; do
+              git show "FETCH_HEAD:$name" > "build/release/$name"
+            done
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 构建通用应用并运行本地检查
+        if: steps.staged.outputs.sha == ''
+        run: |
+          set -euo pipefail
+          swift --version
+          ./build-zh.sh
+          swift run -j 4 -c debug ReminderChecks
+
+      - name: 使用仓库密钥签署本次构建
+        if: steps.staged.outputs.sha == ''
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$SPARKLE_PRIVATE_KEY" ]]; then
+            echo '::error::未配置签名密钥，请在持有密钥的 Mac 上执行 scripts/publish-local.sh。'
+            exit 1
+          fi
+          python3 scripts/release.py package "$VERSION"
+
+      - name: 用应用内公钥验证清单和安装包
+        run: python3 scripts/release.py verify "$VERSION"
+
+      - name: 将已验证的文件一起发布为最新稳定版
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/notes.md"
+          if [[ -f "docs/releases/$VERSION.txt" ]]; then cat "docs/releases/$VERSION.txt" > "$notes"; fi
+          printf '\n\n适用于 macOS 14 及以上，支持 Apple 芯片和 Intel。下载 OpenNotes-%s.zip，解压后拖入「应用程序」。\n' "$VERSION" >> "$notes"
+          printf '\n首次安装前请核对来源。此包没有 Apple Developer ID 身份签名，也未经 Apple 公证。如果无法确认来源，请勿打开。应用内更新会校验签名，不需要用户提供密钥。\n\n' >> "$notes"
+          digest=$(shasum -a 256 "build/release/OpenNotes-$VERSION.zip" | cut -d ' ' -f1)
+          printf 'ZIP 的 SHA-256 为 `%s`。\n' "$digest" >> "$notes"
+          gh release create "$TAG" "build/release/OpenNotes-$VERSION.zip" build/release/appcast.xml \
+            --verify-tag --latest --title "OpenNotes 便签中文版 $VERSION" --notes-file "$notes"
+
+      - name: 清理本次发布使用的临时分支
+        if: steps.staged.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE_SHA: ${{ steps.staged.outputs.sha }}
+        run: |
+          set -euo pipefail
+          ref="heads/opennotes-signed/$TAG"
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/$ref" --jq '.object.sha')" == "$STAGE_SHA" ]]
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/$ref"

@@ -1,6 +1,6 @@
 // swift-tools-version:6.2
 // Modified for OpenNotes to use the bundled swift-cmark and omit remote
-// package dependencies from the local build.
+// package dependencies. Match the app deployment target for both CPUs.
 /*
  This source file is part of the Swift.org open source project
 
@@ -18,6 +18,7 @@ let cmarkPackageName = "swift-cmark"
 
 let package = Package(
     name: "swift-markdown",
+    platforms: [.macOS(.v14)],
     products: [
         .library(
             name: "Markdown",

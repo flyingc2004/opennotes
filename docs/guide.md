@@ -1,6 +1,6 @@
-# 便签中文版 0.13.2
+# 便签中文版 0.13.3
 
-这是基于 [Sticky Notes 0.13.0](https://github.com/ronicayu/sticky-notes/tree/v0.13.0) 修改的 macOS 应用。打开“应用程序”里的“便签中文版”，图标是青绿色日历和橙色对勾。菜单栏的日历时钟图标下会显示“便签中文版 · 日历与提醒 v0.13.2”。
+这是基于 [Sticky Notes 0.13.0](https://github.com/ronicayu/sticky-notes/tree/v0.13.0) 修改的 macOS 应用。打开“应用程序”里的“便签中文版”，图标是青绿色日历和橙色对勾。菜单栏的日历时钟图标下会显示“便签中文版 · 日历与提醒 v0.13.3”。
 
 ## 设置一个提醒或日程
 
@@ -46,9 +46,13 @@
 
 ## 本地文件与版本
 
-应用路径为 `/Applications/便签中文版.app`，标识符为 `local.stickynotescn.desktop`。本地数据在 `~/Library/Application Support/StickyNotesCN/`。其中 `reminder-links.json` 保存待办文字、时间和关联的系统记录标识。不要将它当作缓存删除。英文版的 `~/Library/Application Support/StickyNotes/` 独立保留。初次安装时复制过数据，之后两版不会互相同步。不要同时运行两版，以免全局快捷键冲突。
+应用路径为 `/Applications/便签中文版.app`，标识符为 `local.stickynotescn.desktop`。本地数据在 `~/Library/Application Support/StickyNotesCN/`。其中 `reminder-links.json` 保存待办文字、时间和关联的系统记录标识。不要将它当作缓存删除。英文版的 `~/Library/Application Support/StickyNotes/` 独立保留。中文版不会自动迁移英文版数据，两版不会互相同步。不要同时运行两版，以免全局快捷键冲突。
 
-中文版采用本地签名，未经 Apple 公证，也未启用上游自动更新。更新后系统可能重新询问权限。平常使用不需要源码或编译缓存。
+## 检查更新
+
+0.13.2 及更早版本需从 [GitHub Releases](https://github.com/flyingc2004/opennotes/releases) 下载 ZIP 并手动升级一次。0.13.3 起，应用运行时默认每天检查一次。点击菜单栏的“检查更新…”可手动检查，点击“每天自动检查更新”可开关定时检查。用户确认后才会安装。若更新检查失败，可稍后重试，并核对能否访问 GitHub。
+
+应用只使用 OpenNotes 的更新源，公钥内置，用户不需要配置。中文版采用本地签名，未经 Apple 公证。更新后系统可能重新询问权限。平常使用不需要源码或编译缓存。
 
 ## 开发与测试
 
@@ -61,4 +65,4 @@ swift run -c debug ReminderChecks
 
 构建结果为 `build/便签中文版.app`，与已安装应用互相独立。测试使用临时便签和未保存的 EventKit 对象，日期弹窗会自行关闭，不会创建测试日程。源码包内保留了构建所需资源、新图标的绘制脚本和依赖许可。
 
-主要改动在 `TimedTask.swift`、`CalendarWriter.swift`、`ReminderPicker.swift` 和 `ReminderSync.swift`。依赖为原项目内置的 KeyboardShortcuts AppKit 组件，以及按原版锁定的 swift-markdown 和 swift-cmark 0.8.0。构建时使用本地依赖。
+主要改动在 `TimedTask.swift`、`CalendarWriter.swift`、`ReminderPicker.swift` 和 `ReminderSync.swift`。依赖为原项目内置的 KeyboardShortcuts AppKit 组件，以及按原版锁定的 swift-markdown 和 swift-cmark 0.8.0。首次构建需要联网获取并校验 Sparkle 框架。

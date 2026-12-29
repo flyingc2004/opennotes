@@ -21,3 +21,12 @@ xcuserdata/
 *.p8
 *.mobileprovision
 *.provisionprofile
+
+# Sparkle SDK cache, local release credentials and packages
+/.sparkle/
+*.ed25519
+*.pem
+*.key
+*.pfx
+*.zip
+__pycache__/

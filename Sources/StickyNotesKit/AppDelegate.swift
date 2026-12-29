@@ -44,7 +44,7 @@ import AppKit
         desk = DeskController(store: store, settings: settings, clock: clock, undo: undo, recovery: recovery)
         capture = CaptureCoordinator(desk: desk, store: store)
         storage = StorageCoordinator(store: store, settings: settings, desk: desk, undo: undo)
-        updates = UpdateService(settings: settings)
+        updates = UpdateService()
         menuBar = MenuBarController(
             store: store, settings: settings, desk: desk, capture: capture, storage: storage, undo: undo,
             updates: updates
@@ -65,6 +65,7 @@ import AppKit
     }
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
+        updates.start()
         menuBar.install()
         if CommandLine.arguments.contains("--connect-calendar") {
             DispatchQueue.main.async {
