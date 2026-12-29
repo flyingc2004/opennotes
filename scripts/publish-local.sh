@@ -35,6 +35,6 @@ xml_oid="$(git hash-object -w build/release/appcast.xml)"
 src_oid="$(echo "$commit" | git hash-object -w --stdin)"
 tree="$(printf '100644 blob %s\t%s\n' "$zip_oid" "$archive" "$xml_oid" appcast.xml "$src_oid" SOURCE | git mktree)"
 bundle="$(git -c user.name=flyingc2004 -c user.email=186129775+flyingc2004@users.noreply.github.com commit-tree "$tree" -m "OpenNotes $tag 已签名发布文件")"
-git push --atomic origin "$bundle:$stage" "$commit:refs/tags/$tag"
+git push --atomic origin "${bundle}:${stage}" "${commit}:refs/tags/${tag}"
 echo "已送交 GitHub Actions 验证并发布 $tag"
 echo 'https://github.com/flyingc2004/opennotes/actions/workflows/release.yml'
